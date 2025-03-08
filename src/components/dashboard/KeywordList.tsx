@@ -1,11 +1,13 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, X, Edit, Check } from 'lucide-react';
 import AnimatedCard from '@/components/ui/AnimatedCard';
 import { Keyword, fetchKeywords, addKeyword, updateKeyword, deleteKeyword } from '@/services/keywordService';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import KeywordItem from './KeywordItem';
+import NewKeywordForm from './NewKeywordForm';
 
 const KeywordList: React.FC = () => {
   const [newKeyword, setNewKeyword] = useState('');
@@ -76,25 +78,12 @@ const KeywordList: React.FC = () => {
         </Button>
       </div>
 
-      <div className="flex gap-2 mb-4">
-        <Input
-          value={newKeyword}
-          onChange={(e) => setNewKeyword(e.target.value)}
-          placeholder="Add a new keyword"
-          className="flex-1"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleAddKeyword();
-          }}
-          disabled={addKeywordMutation.isPending}
-        />
-        <Button 
-          onClick={handleAddKeyword} 
-          disabled={addKeywordMutation.isPending || newKeyword.trim() === ''}
-        >
-          <Plus className="h-4 w-4 mr-1" />
-          Add
-        </Button>
-      </div>
+      <NewKeywordForm 
+        newKeyword={newKeyword}
+        setNewKeyword={setNewKeyword}
+        handleAddKeyword={handleAddKeyword}
+        isAddPending={addKeywordMutation.isPending}
+      />
 
       <div className="space-y-2 max-h-[320px] overflow-y-auto hide-scrollbar">
         {isLoading ? (
@@ -108,62 +97,18 @@ const KeywordList: React.FC = () => {
           </div>
         ) : (
           keywords.slice(0, 5).map((keyword) => (
-            <div
+            <KeywordItem
               key={keyword.id}
-              className="flex items-center justify-between p-3 bg-replyx-muted/20 rounded-lg group"
-            >
-              {editingId === keyword.id ? (
-                <div className="flex items-center flex-1 gap-2">
-                  <Input
-                    value={editText}
-                    onChange={(e) => setEditText(e.target.value)}
-                    autoFocus
-                    className="flex-1"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveEdit();
-                    }}
-                    disabled={updateKeywordMutation.isPending}
-                  />
-                  <Button 
-                    size="icon" 
-                    variant="ghost" 
-                    onClick={handleSaveEdit}
-                    disabled={updateKeywordMutation.isPending}
-                  >
-                    <Check className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium">{keyword.text}</span>
-                    <span className="text-xs py-0.5 px-2 bg-replyx-muted rounded-full text-replyx-muted-foreground">
-                      {keyword.count} mentions
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-8 w-8"
-                      onClick={() => handleEditClick(keyword)}
-                      disabled={Boolean(editingId) || deleteKeywordMutation.isPending}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
-                      onClick={() => handleDeleteKeyword(keyword.id)}
-                      disabled={Boolean(editingId) || deleteKeywordMutation.isPending}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
+              keyword={keyword}
+              editingId={editingId}
+              editText={editText}
+              setEditText={setEditText}
+              handleEditClick={handleEditClick}
+              handleSaveEdit={handleSaveEdit}
+              handleDeleteKeyword={handleDeleteKeyword}
+              updateMutationPending={updateKeywordMutation.isPending}
+              deleteMutationPending={deleteKeywordMutation.isPending}
+            />
           ))
         )}
       </div>
