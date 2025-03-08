@@ -6,46 +6,77 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Plus, X, Edit, Check, BarChart2, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-
-type Keyword = {
-  id: string;
-  text: string;
-  count: number;
-  status: 'active' | 'paused';
-  performance: number;
-};
+import { 
+  Keyword, 
+  fetchKeywords, 
+  addKeyword, 
+  updateKeyword, 
+  deleteKeyword, 
+  toggleKeywordStatus 
+} from '@/services/keywordService';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 const KeywordsPage = () => {
-  const [keywords, setKeywords] = useState<Keyword[]>([
-    { id: '1', text: 'software development', count: 24, status: 'active', performance: 76 },
-    { id: '2', text: 'react.js', count: 18, status: 'active', performance: 92 },
-    { id: '3', text: 'web design', count: 12, status: 'active', performance: 84 },
-    { id: '4', text: 'project management', count: 8, status: 'paused', performance: 45 },
-    { id: '5', text: 'digital marketing', count: 15, status: 'active', performance: 68 },
-  ]);
   const [newKeyword, setNewKeyword] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const queryClient = useQueryClient();
+
+  // Fetch keywords
+  const { data: keywords = [], isLoading } = useQuery({
+    queryKey: ['keywords-full'],
+    queryFn: fetchKeywords,
+  });
+
+  // Add keyword mutation
+  const addKeywordMutation = useMutation({
+    mutationFn: addKeyword,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['keywords-full'] });
+      queryClient.invalidateQueries({ queryKey: ['keywords'] });
+      setNewKeyword('');
+    },
+  });
+
+  // Update keyword mutation
+  const updateKeywordMutation = useMutation({
+    mutationFn: ({ id, text }: { id: string; text: string }) => updateKeyword(id, { text }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['keywords-full'] });
+      queryClient.invalidateQueries({ queryKey: ['keywords'] });
+      setEditingId(null);
+      setEditText('');
+    },
+  });
+
+  // Delete keyword mutation
+  const deleteKeywordMutation = useMutation({
+    mutationFn: deleteKeyword,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['keywords-full'] });
+      queryClient.invalidateQueries({ queryKey: ['keywords'] });
+    },
+  });
+
+  // Toggle keyword status mutation
+  const toggleStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'active' | 'paused' }) => 
+      toggleKeywordStatus(id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['keywords-full'] });
+      queryClient.invalidateQueries({ queryKey: ['keywords'] });
+    },
+  });
 
   const handleAddKeyword = () => {
     if (newKeyword.trim()) {
-      setKeywords([
-        ...keywords,
-        {
-          id: Math.random().toString(36).substring(7),
-          text: newKeyword.trim(),
-          count: 0,
-          status: 'active',
-          performance: 0,
-        },
-      ]);
-      setNewKeyword('');
+      addKeywordMutation.mutate(newKeyword.trim());
     }
   };
 
   const handleDeleteKeyword = (id: string) => {
-    setKeywords(keywords.filter((keyword) => keyword.id !== id));
+    deleteKeywordMutation.mutate(id);
   };
 
   const handleEditClick = (keyword: Keyword) => {
@@ -55,29 +86,12 @@ const KeywordsPage = () => {
 
   const handleSaveEdit = () => {
     if (editingId && editText.trim()) {
-      setKeywords(
-        keywords.map((keyword) =>
-          keyword.id === editingId
-            ? { ...keyword, text: editText.trim() }
-            : keyword
-        )
-      );
-      setEditingId(null);
-      setEditText('');
+      updateKeywordMutation.mutate({ id: editingId, text: editText.trim() });
     }
   };
 
-  const handleToggleStatus = (id: string) => {
-    setKeywords(
-      keywords.map((keyword) =>
-        keyword.id === id
-          ? {
-              ...keyword,
-              status: keyword.status === 'active' ? 'paused' : 'active',
-            }
-          : keyword
-      )
-    );
+  const handleToggleStatus = (id: string, status: 'active' | 'paused') => {
+    toggleStatusMutation.mutate({ id, status });
   };
 
   const filteredKeywords = keywords.filter((keyword) =>
@@ -114,8 +128,12 @@ const KeywordsPage = () => {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleAddKeyword();
                 }}
+                disabled={addKeywordMutation.isPending}
               />
-              <Button onClick={handleAddKeyword}>
+              <Button 
+                onClick={handleAddKeyword}
+                disabled={addKeywordMutation.isPending || newKeyword.trim() === ''}
+              >
                 <Plus className="h-4 w-4 mr-1" />
                 Add Keyword
               </Button>
@@ -134,7 +152,13 @@ const KeywordsPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredKeywords.length === 0 ? (
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={5} className="text-center py-8">
+                      <p className="text-replyx-muted-foreground">Loading keywords...</p>
+                    </td>
+                  </tr>
+                ) : filteredKeywords.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="text-center py-8">
                       <AlertCircle className="h-8 w-8 mx-auto mb-2 text-replyx-muted-foreground" />
@@ -164,8 +188,13 @@ const KeywordsPage = () => {
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') handleSaveEdit();
                               }}
+                              disabled={updateKeywordMutation.isPending}
                             />
-                            <Button size="sm" onClick={handleSaveEdit}>
+                            <Button 
+                              size="sm" 
+                              onClick={handleSaveEdit}
+                              disabled={updateKeywordMutation.isPending || editText.trim() === ''}
+                            >
                               <Check className="h-4 w-4" />
                             </Button>
                           </div>
@@ -180,10 +209,10 @@ const KeywordsPage = () => {
                         <Badge
                           className={`${
                             keyword.status === 'active'
-                              ? 'bg-green-100 text-green-800 hover:bg-green-200'
-                              : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200'
+                              ? 'bg-green-100 text-green-800 hover:bg-green-200 cursor-pointer'
+                              : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 cursor-pointer'
                           }`}
-                          onClick={() => handleToggleStatus(keyword.id)}
+                          onClick={() => handleToggleStatus(keyword.id, keyword.status)}
                         >
                           {keyword.status === 'active' ? 'Active' : 'Paused'}
                         </Badge>
@@ -213,7 +242,8 @@ const KeywordsPage = () => {
                             size="sm"
                             variant="ghost"
                             className="h-8 w-8 p-0"
-                            onClick={() => handleToggleStatus(keyword.id)}
+                            onClick={() => handleToggleStatus(keyword.id, keyword.status)}
+                            disabled={toggleStatusMutation.isPending}
                           >
                             {keyword.status === 'active' ? (
                               <span className="text-yellow-600">□</span>
@@ -226,6 +256,7 @@ const KeywordsPage = () => {
                             variant="ghost"
                             className="h-8 w-8 p-0"
                             onClick={() => handleEditClick(keyword)}
+                            disabled={Boolean(editingId) || deleteKeywordMutation.isPending}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -234,6 +265,7 @@ const KeywordsPage = () => {
                             variant="ghost"
                             className="h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-50"
                             onClick={() => handleDeleteKeyword(keyword.id)}
+                            disabled={Boolean(editingId) || deleteKeywordMutation.isPending}
                           >
                             <X className="h-4 w-4" />
                           </Button>

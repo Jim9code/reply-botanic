@@ -9,6 +9,39 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      keywords: {
+        Row: {
+          count: number | null
+          created_at: string
+          id: string
+          performance: number | null
+          status: string | null
+          text: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          count?: number | null
+          created_at?: string
+          id?: string
+          performance?: number | null
+          status?: string | null
+          text: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          count?: number | null
+          created_at?: string
+          id?: string
+          performance?: number | null
+          status?: string | null
+          text?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

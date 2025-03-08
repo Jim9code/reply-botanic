@@ -5,15 +5,17 @@ import { useAuth } from '@/contexts/AuthContext';
 
 const Index = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (user) {
-      navigate('/');
-    } else {
-      navigate('/login');
+    if (!loading) {
+      if (user) {
+        navigate('/');
+      } else {
+        navigate('/login');
+      }
     }
-  }, [navigate, user]);
+  }, [navigate, user, loading]);
 
   return null;
 };
