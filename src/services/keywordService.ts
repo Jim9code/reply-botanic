@@ -31,9 +31,16 @@ export const fetchKeywords = async () => {
 
 export const addKeyword = async (text: string) => {
   try {
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) {
+      throw new Error('User not authenticated');
+    }
+
     const { data, error } = await supabase
       .from('keywords')
-      .insert([{ text }])
+      .insert([{ text, user_id: user.id }])
       .select()
       .single();
 
