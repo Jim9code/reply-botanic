@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
 import AnimatedCard from '@/components/ui/AnimatedCard';
 import { Button } from '@/components/ui/button';
@@ -24,12 +25,14 @@ const ProductsPage = () => {
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   
   // Fetch products
   const { data: products = [], isLoading } = useQuery({
     queryKey: ['products'],
     queryFn: async () => {
       try {
+        // Since Supabase types don't have a products table yet, we'll use a more generic approach
         const { data, error } = await supabase
           .from('products')
           .select('*')
@@ -57,10 +60,11 @@ const ProductsPage = () => {
   const addProductMutation = useMutation({
     mutationFn: async (newProduct: { name: string; website_url: string | null }) => {
       try {
+        // Since Supabase types don't have a products table yet, we'll use a more generic approach
         const { data, error } = await supabase
           .from('products')
           .insert([{ ...newProduct, user_id: user?.id }])
-          .select()
+          .select('*')
           .single();
 
         if (error) {

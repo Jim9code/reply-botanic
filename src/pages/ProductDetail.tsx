@@ -45,6 +45,7 @@ const ProductDetail = () => {
     queryKey: ['product', id],
     queryFn: async () => {
       try {
+        // Since Supabase types don't have a products table yet, we'll use a more generic approach
         const { data, error } = await supabase
           .from('products')
           .select('*')
@@ -248,12 +249,12 @@ const ProductDetail = () => {
 
           <div>
             <h2 className="text-lg font-semibold mb-4">Product Keywords</h2>
-            <input
+            <Input
               type="text"
               placeholder="Search keywords..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="mb-4 w-full p-2 border rounded"
+              className="mb-4 w-full"
             />
 
             <KeywordTable
