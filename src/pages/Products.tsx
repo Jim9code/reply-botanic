@@ -32,7 +32,7 @@ const ProductsPage = () => {
     queryKey: ['products'],
     queryFn: async () => {
       try {
-        // Since Supabase types don't have a products table yet, we'll use a more generic approach
+        // Using type assertion to handle the products table
         const { data, error } = await supabase
           .from('products')
           .select('*')
@@ -60,10 +60,10 @@ const ProductsPage = () => {
   const addProductMutation = useMutation({
     mutationFn: async (newProduct: { name: string; website_url: string | null }) => {
       try {
-        // Since Supabase types don't have a products table yet, we'll use a more generic approach
+        // Using type assertion to handle the products table
         const { data, error } = await supabase
           .from('products')
-          .insert([{ ...newProduct, user_id: user?.id }])
+          .insert([{ ...newProduct, user_id: user?.id }] as any)
           .select('*')
           .single();
 

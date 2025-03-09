@@ -45,7 +45,7 @@ const ProductDetail = () => {
     queryKey: ['product', id],
     queryFn: async () => {
       try {
-        // Since Supabase types don't have a products table yet, we'll use a more generic approach
+        // Using type assertion to handle the products table
         const { data, error } = await supabase
           .from('products')
           .select('*')
