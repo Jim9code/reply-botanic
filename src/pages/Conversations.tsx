@@ -2,27 +2,18 @@
 import React, { useState, useEffect } from 'react';
 import Header from '@/components/layout/Header';
 import AnimatedCard from '@/components/ui/AnimatedCard';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { MessageCircle, Twitter, MessagesSquare, ArrowUpRight, Bot } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { fetchConversations, Conversation, Platform, markConversationAsReplied } from '@/services/conversationService';
+import { fetchConversations, markConversationAsReplied } from '@/services/conversationService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-
-const PlatformIcon = ({ platform }: { platform: Platform }) => {
-  if (platform === 'twitter') {
-    return <Twitter className="h-4 w-4 text-[#1DA1F2]" />;
-  }
-  return <MessagesSquare className="h-4 w-4 text-[#FF4500]" />;
-};
+import ConversationFilter from '@/components/conversations/ConversationFilter';
+import ConversationList from '@/components/conversations/ConversationList';
 
 const ConversationsPage = () => {
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversations, setConversations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filter, setFilter] = useState<'all' | 'twitter' | 'reddit'>('all');
-  const [replyFilter, setReplyFilter] = useState<'all' | 'replied' | 'unreplied'>('all');
+  const [filter, setFilter] = useState('all');
+  const [replyFilter, setReplyFilter] = useState('all');
   
   const { user } = useAuth();
   const { toast } = useToast();
@@ -48,9 +39,9 @@ const ConversationsPage = () => {
     if (user) {
       loadConversations();
     }
-  }, [user]);
+  }, [user, toast]);
 
-  const handleMarkAsReplied = async (id: string) => {
+  const handleMarkAsReplied = async (id) => {
     try {
       await markConversationAsReplied(id);
       
@@ -104,153 +95,24 @@ const ConversationsPage = () => {
         </div>
 
         <AnimatedCard>
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-            <div className="relative w-full md:w-96">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-replyx-muted-foreground h-4 w-4" />
-              <Input
-                placeholder="Search conversations..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <div className="flex items-center border rounded-md p-1 bg-replyx-muted/20">
-                <Button
-                  variant={filter === 'all' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setFilter('all')}
-                  className="rounded-sm"
-                >
-                  All
-                </Button>
-                <Button
-                  variant={filter === 'twitter' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setFilter('twitter')}
-                  className="rounded-sm"
-                >
-                  <Twitter className="h-4 w-4 mr-1" />
-                  Twitter
-                </Button>
-                <Button
-                  variant={filter === 'reddit' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setFilter('reddit')}
-                  className="rounded-sm"
-                >
-                  <MessagesSquare className="h-4 w-4 mr-1" />
-                  Reddit
-                </Button>
-              </div>
-              <div className="flex items-center border rounded-md p-1 bg-replyx-muted/20">
-                <Button
-                  variant={replyFilter === 'all' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setReplyFilter('all')}
-                  className="rounded-sm"
-                >
-                  All
-                </Button>
-                <Button
-                  variant={replyFilter === 'replied' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setReplyFilter('replied')}
-                  className="rounded-sm"
-                >
-                  Replied
-                </Button>
-                <Button
-                  variant={replyFilter === 'unreplied' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setReplyFilter('unreplied')}
-                  className="rounded-sm"
-                >
-                  Unreplied
-                </Button>
-              </div>
-            </div>
-          </div>
+          <ConversationFilter
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            filter={filter}
+            setFilter={setFilter}
+            replyFilter={replyFilter}
+            setReplyFilter={setReplyFilter}
+          />
 
-          <div className="grid grid-cols-1 gap-4">
-            {isLoading ? (
-              <div className="text-center py-12">
-                <p className="text-replyx-muted-foreground">Loading conversations...</p>
-              </div>
-            ) : filteredConversations.length === 0 ? (
-              <div className="text-center py-12">
-                <MessageCircle className="h-12 w-12 mx-auto mb-3 text-replyx-muted-foreground opacity-50" />
-                <p className="text-lg font-medium">No conversations found</p>
-                <p className="text-replyx-muted-foreground mt-1">
-                  Try adjusting your search filters
-                </p>
-              </div>
-            ) : (
-              filteredConversations.map((conversation) => (
-                <div
-                  key={conversation.id}
-                  className="border rounded-lg p-4 hover:border-replyx-primary/40 transition-colors"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <PlatformIcon platform={conversation.platform} />
-                      <span className="font-medium">{conversation.author}</span>
-                      {conversation.has_reply && (
-                        <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
-                          Replied
-                        </Badge>
-                      )}
-                    </div>
-                    <span className="text-sm text-replyx-muted-foreground">
-                      {conversation.timestamp}
-                    </span>
-                  </div>
-                  <p className="mb-4">{conversation.content}</p>
-                  <div className="flex flex-wrap gap-1 mb-4">
-                    {conversation.keywords?.map((keyword) => (
-                      <Badge
-                        key={keyword}
-                        variant="outline"
-                        className="bg-replyx-muted/30 hover:bg-replyx-muted"
-                      >
-                        {keyword}
-                      </Badge>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between mt-2">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={conversation.url} target="_blank" rel="noopener noreferrer">
-                        <ArrowUpRight className="h-4 w-4 mr-1" />
-                        View Original
-                      </a>
-                    </Button>
-                    {conversation.has_reply ? (
-                      <Button variant="default" size="sm">
-                        <Bot className="h-4 w-4 mr-1" />
-                        View Reply
-                      </Button>
-                    ) : (
-                      <Button 
-                        variant="default" 
-                        size="sm"
-                        onClick={() => handleMarkAsReplied(conversation.id)}
-                      >
-                        <Bot className="h-4 w-4 mr-1" />
-                        Generate Reply
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          <ConversationList 
+            conversations={filteredConversations}
+            isLoading={isLoading}
+            onMarkAsReplied={handleMarkAsReplied}
+          />
         </AnimatedCard>
       </div>
     </div>
   );
 };
-
-// Fix missing import
-import { Search } from 'lucide-react';
 
 export default ConversationsPage;
