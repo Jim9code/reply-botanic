@@ -9,6 +9,50 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      conversations: {
+        Row: {
+          author: string
+          content: string
+          has_reply: boolean
+          id: string
+          keyword_id: string
+          platform: string
+          timestamp: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          author: string
+          content: string
+          has_reply?: boolean
+          id?: string
+          keyword_id: string
+          platform: string
+          timestamp?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          author?: string
+          content?: string
+          has_reply?: boolean
+          id?: string
+          keyword_id?: string
+          platform?: string
+          timestamp?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_keyword_id_fkey"
+            columns: ["keyword_id"]
+            isOneToOne: false
+            referencedRelation: "keywords"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       keywords: {
         Row: {
           count: number | null

@@ -1,50 +1,60 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BarChart2, MessageCircle, TrendingUp, Zap } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import AnalyticsCard from '@/components/dashboard/AnalyticsCard';
 import KeywordList from '@/components/dashboard/KeywordList';
 import ConversationList from '@/components/dashboard/ConversationList';
-import AnimatedCard from '@/components/ui/AnimatedCard';
-
-// Sample data
-const sampleKeywords = [
-  { id: '1', text: 'software development', count: 24 },
-  { id: '2', text: 'react.js', count: 18 },
-  { id: '3', text: 'web design', count: 12 },
-];
-
-const sampleConversations = [
-  {
-    id: '1',
-    platform: 'twitter' as const,
-    author: '@dev_enthusiast',
-    content: 'Looking for recommendations on the best software development courses online. Any suggestions?',
-    keywords: ['software development'],
-    timestamp: '2 hours ago',
-    url: '#',
-  },
-  {
-    id: '2',
-    platform: 'reddit' as const,
-    author: 'u/webdev_pro',
-    content: 'Just finished building my first React.js project. The component-based architecture is amazing for organizing code!',
-    keywords: ['react.js'],
-    timestamp: '5 hours ago',
-    url: '#',
-  },
-  {
-    id: '3',
-    platform: 'twitter' as const,
-    author: '@designmatters',
-    content: 'What web design trends are you all following in 2023? Seeing a lot of glassmorphism and 3D elements lately.',
-    keywords: ['web design'],
-    timestamp: '1 day ago',
-    url: '#',
-  },
-];
+import { fetchConversations, Conversation, subscribeToConversations } from '@/services/conversationService';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 
 const Dashboard = () => {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const loadConversations = async () => {
+      try {
+        setIsLoading(true);
+        const data = await fetchConversations();
+        setConversations(data);
+      } catch (error) {
+        console.error('Error loading conversations:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to load conversations',
+          variant: 'destructive',
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (user) {
+      loadConversations();
+    }
+  }, [user]);
+
+  // Subscribe to real-time updates
+  useEffect(() => {
+    if (!user) return;
+
+    const unsubscribe = subscribeToConversations((newConversation) => {
+      setConversations(prev => [newConversation, ...prev]);
+      toast({
+        title: 'New Conversation',
+        description: `New conversation found with keyword: ${newConversation.keywords?.[0]}`,
+      });
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [user]);
+
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
@@ -59,28 +69,28 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           <AnalyticsCard
             title="Active Keywords"
-            value={sampleKeywords.length}
+            value={0} // This should be updated with actual data
             icon={<TrendingUp className="h-5 w-5 text-replyx-primary" />}
             change={{ value: 10, isPositive: true }}
             description="vs. last week"
           />
           <AnalyticsCard
             title="Conversations"
-            value={42}
+            value={conversations.length}
             icon={<MessageCircle className="h-5 w-5 text-replyx-primary" />}
             change={{ value: 23, isPositive: true }}
             description="vs. last week"
           />
           <AnalyticsCard
             title="Replies Sent"
-            value={18}
+            value={conversations.filter(c => c.has_reply).length}
             icon={<Zap className="h-5 w-5 text-replyx-primary" />}
             change={{ value: 5, isPositive: false }}
             description="vs. last week"
           />
           <AnalyticsCard
             title="Engagement Rate"
-            value="24%"
+            value={conversations.length > 0 ? `${Math.round((conversations.filter(c => c.has_reply).length / conversations.length) * 100)}%` : "0%"}
             icon={<BarChart2 className="h-5 w-5 text-replyx-primary" />}
             change={{ value: 12, isPositive: true }}
             description="vs. last week"
@@ -92,7 +102,7 @@ const Dashboard = () => {
             <KeywordList />
           </div>
           <div className="lg:col-span-2">
-            <ConversationList conversations={sampleConversations} />
+            <ConversationList conversations={conversations} />
           </div>
         </div>
       </div>

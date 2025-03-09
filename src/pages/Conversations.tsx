@@ -1,24 +1,14 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Header from '@/components/layout/Header';
 import AnimatedCard from '@/components/ui/AnimatedCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { MessageCircle, Twitter, MessagesSquare, Filter, Search, Bot, ArrowUpRight } from 'lucide-react';
+import { MessageCircle, Twitter, MessagesSquare, ArrowUpRight, Bot } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-
-type Platform = 'twitter' | 'reddit';
-
-type Conversation = {
-  id: string;
-  platform: Platform;
-  author: string;
-  content: string;
-  keywords: string[];
-  timestamp: string;
-  url: string;
-  hasReply: boolean;
-};
+import { fetchConversations, Conversation, Platform, markConversationAsReplied } from '@/services/conversationService';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 
 const PlatformIcon = ({ platform }: { platform: Platform }) => {
   if (platform === 'twitter') {
@@ -27,75 +17,77 @@ const PlatformIcon = ({ platform }: { platform: Platform }) => {
   return <MessagesSquare className="h-4 w-4 text-[#FF4500]" />;
 };
 
-const sampleConversations: Conversation[] = [
-  {
-    id: '1',
-    platform: 'twitter',
-    author: '@dev_enthusiast',
-    content: 'Looking for recommendations on the best software development courses online. Any suggestions?',
-    keywords: ['software development'],
-    timestamp: '2 hours ago',
-    url: '#',
-    hasReply: false,
-  },
-  {
-    id: '2',
-    platform: 'reddit',
-    author: 'u/webdev_pro',
-    content: 'Just finished building my first React.js project. The component-based architecture is amazing for organizing code!',
-    keywords: ['react.js'],
-    timestamp: '5 hours ago',
-    url: '#',
-    hasReply: true,
-  },
-  {
-    id: '3',
-    platform: 'twitter',
-    author: '@designmatters',
-    content: 'What web design trends are you all following in 2023? Seeing a lot of glassmorphism and 3D elements lately.',
-    keywords: ['web design'],
-    timestamp: '1 day ago',
-    url: '#',
-    hasReply: true,
-  },
-  {
-    id: '4',
-    platform: 'reddit',
-    author: 'u/project_lead',
-    content: 'Our team is looking for a good project management tool that integrates well with GitHub. Any recommendations?',
-    keywords: ['project management'],
-    timestamp: '2 days ago',
-    url: '#',
-    hasReply: false,
-  },
-  {
-    id: '5',
-    platform: 'twitter',
-    author: '@marketing_guru',
-    content: 'Just published a comprehensive guide on digital marketing strategies for 2023. Check it out!',
-    keywords: ['digital marketing'],
-    timestamp: '3 days ago',
-    url: '#',
-    hasReply: false,
-  },
-];
-
 const ConversationsPage = () => {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState<'all' | 'twitter' | 'reddit'>('all');
   const [replyFilter, setReplyFilter] = useState<'all' | 'replied' | 'unreplied'>('all');
+  
+  const { user } = useAuth();
+  const { toast } = useToast();
 
-  const filteredConversations = sampleConversations.filter((conversation) => {
-    const matchesSearch = conversation.content
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase()) || conversation.author
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+  useEffect(() => {
+    const loadConversations = async () => {
+      try {
+        setIsLoading(true);
+        const data = await fetchConversations();
+        setConversations(data);
+      } catch (error) {
+        console.error('Error loading conversations:', error);
+        toast({
+          title: 'Error',
+          description: 'Failed to load conversations',
+          variant: 'destructive',
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (user) {
+      loadConversations();
+    }
+  }, [user]);
+
+  const handleMarkAsReplied = async (id: string) => {
+    try {
+      await markConversationAsReplied(id);
+      
+      // Update the local state
+      setConversations(prevConversations => 
+        prevConversations.map(conv => 
+          conv.id === id ? { ...conv, has_reply: true } : conv
+        )
+      );
+      
+      toast({
+        title: 'Success',
+        description: 'Conversation marked as replied',
+      });
+    } catch (error) {
+      console.error('Error marking conversation as replied:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to mark conversation as replied',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const filteredConversations = conversations.filter((conversation) => {
+    const matchesSearch = 
+      conversation.content.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      conversation.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (conversation.keywords && conversation.keywords.some(k => 
+        k.toLowerCase().includes(searchTerm.toLowerCase())
+      ));
+      
     const matchesPlatform = filter === 'all' || conversation.platform === filter;
     const matchesReply =
       replyFilter === 'all' ||
-      (replyFilter === 'replied' && conversation.hasReply) ||
-      (replyFilter === 'unreplied' && !conversation.hasReply);
+      (replyFilter === 'replied' && conversation.has_reply) ||
+      (replyFilter === 'unreplied' && !conversation.has_reply);
 
     return matchesSearch && matchesPlatform && matchesReply;
   });
@@ -181,7 +173,11 @@ const ConversationsPage = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-4">
-            {filteredConversations.length === 0 ? (
+            {isLoading ? (
+              <div className="text-center py-12">
+                <p className="text-replyx-muted-foreground">Loading conversations...</p>
+              </div>
+            ) : filteredConversations.length === 0 ? (
               <div className="text-center py-12">
                 <MessageCircle className="h-12 w-12 mx-auto mb-3 text-replyx-muted-foreground opacity-50" />
                 <p className="text-lg font-medium">No conversations found</p>
@@ -199,7 +195,7 @@ const ConversationsPage = () => {
                     <div className="flex items-center gap-2">
                       <PlatformIcon platform={conversation.platform} />
                       <span className="font-medium">{conversation.author}</span>
-                      {conversation.hasReply && (
+                      {conversation.has_reply && (
                         <Badge className="bg-green-100 text-green-800 hover:bg-green-200">
                           Replied
                         </Badge>
@@ -211,7 +207,7 @@ const ConversationsPage = () => {
                   </div>
                   <p className="mb-4">{conversation.content}</p>
                   <div className="flex flex-wrap gap-1 mb-4">
-                    {conversation.keywords.map((keyword) => (
+                    {conversation.keywords?.map((keyword) => (
                       <Badge
                         key={keyword}
                         variant="outline"
@@ -228,10 +224,21 @@ const ConversationsPage = () => {
                         View Original
                       </a>
                     </Button>
-                    <Button variant="default" size="sm">
-                      <Bot className="h-4 w-4 mr-1" />
-                      {conversation.hasReply ? 'View Reply' : 'Generate Reply'}
-                    </Button>
+                    {conversation.has_reply ? (
+                      <Button variant="default" size="sm">
+                        <Bot className="h-4 w-4 mr-1" />
+                        View Reply
+                      </Button>
+                    ) : (
+                      <Button 
+                        variant="default" 
+                        size="sm"
+                        onClick={() => handleMarkAsReplied(conversation.id)}
+                      >
+                        <Bot className="h-4 w-4 mr-1" />
+                        Generate Reply
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))
@@ -242,5 +249,8 @@ const ConversationsPage = () => {
     </div>
   );
 };
+
+// Fix missing import
+import { Search } from 'lucide-react';
 
 export default ConversationsPage;

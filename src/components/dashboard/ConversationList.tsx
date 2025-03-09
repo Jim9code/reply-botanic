@@ -4,18 +4,7 @@ import { MessageCircle, Twitter, MessagesSquare, ArrowUpRight } from 'lucide-rea
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AnimatedCard from '@/components/ui/AnimatedCard';
-
-type Platform = 'twitter' | 'reddit';
-
-type Conversation = {
-  id: string;
-  platform: Platform;
-  author: string;
-  content: string;
-  keywords: string[];
-  timestamp: string;
-  url: string;
-};
+import { Conversation, Platform } from '@/services/conversationService';
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -45,7 +34,7 @@ const ConversationItem: React.FC<{ conversation: Conversation }> = ({
       <p className="text-sm mb-3 line-clamp-2">{conversation.content}</p>
       <div className="flex items-center justify-between">
         <div className="flex flex-wrap gap-1">
-          {conversation.keywords.map((keyword) => (
+          {conversation.keywords?.map((keyword) => (
             <Badge
               key={keyword}
               variant="outline"
