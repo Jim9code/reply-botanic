@@ -2,18 +2,21 @@
 import React, { useState, useEffect } from 'react';
 import Header from '@/components/layout/Header';
 import AnimatedCard from '@/components/ui/AnimatedCard';
-import { fetchConversations, markConversationAsReplied } from '@/services/conversationService';
+import { fetchConversations, markConversationAsReplied, Conversation, Platform } from '@/services/conversationService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import ConversationFilter from '@/components/conversations/ConversationFilter';
 import ConversationList from '@/components/conversations/ConversationList';
 
+type FilterType = 'all' | 'twitter' | 'reddit';
+type ReplyFilterType = 'all' | 'replied' | 'unreplied';
+
 const ConversationsPage = () => {
-  const [conversations, setConversations] = useState([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [replyFilter, setReplyFilter] = useState('all');
+  const [filter, setFilter] = useState<FilterType>('all');
+  const [replyFilter, setReplyFilter] = useState<ReplyFilterType>('all');
   
   const { user } = useAuth();
   const { toast } = useToast();
@@ -41,7 +44,7 @@ const ConversationsPage = () => {
     }
   }, [user, toast]);
 
-  const handleMarkAsReplied = async (id) => {
+  const handleMarkAsReplied = async (id: string) => {
     try {
       await markConversationAsReplied(id);
       
