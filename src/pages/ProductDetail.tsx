@@ -71,22 +71,24 @@ const ProductDetail = () => {
     enabled: !!id && !!user,
   });
 
-  // Fetch keywords for this product
+  // Fetch keywords for this product - fixing the deep type instantiation issue
   const { data: keywords = [], isLoading: isLoadingKeywords } = useQuery({
     queryKey: ['product-keywords', id],
     queryFn: async () => {
       try {
+        // Using type assertion to avoid excessive type checking
         const { data, error } = await supabase
           .from('keywords')
           .select('*')
-          .eq('product_id', id)
+          .eq('product_id', id as string)
           .order('created_at', { ascending: false });
 
         if (error) {
           throw error;
         }
 
-        return data as Keyword[];
+        // Using explicit type assertion to avoid deep type instantiation
+        return (data || []) as Array<Keyword>;
       } catch (error: any) {
         console.error('Error fetching keywords:', error.message);
         toast({
@@ -106,7 +108,11 @@ const ProductDetail = () => {
       try {
         const { data, error } = await supabase
           .from('keywords')
-          .insert([{ text, user_id: user?.id, product_id: id }])
+          .insert([{ 
+            text, 
+            user_id: user?.id as string, 
+            product_id: id as string 
+          }])
           .select()
           .single();
 
