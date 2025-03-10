@@ -69,11 +69,12 @@ const ProductDetail = () => {
     enabled: !!id && !!user,
   });
 
-  // Fetch keywords for this product - fixing the deep type instantiation issue
-  const { data: keywords = [], isLoading: isLoadingKeywords } = useQuery({
-    queryKey: ['product-keywords', id],
+  // Fetch keywords for this product with explicit type casting to avoid deep type instantiation
+  const keywordsQuery = useQuery({
+    queryKey: ['product-keywords', id] as const,
     queryFn: async () => {
-      if (!id) return [];
+      if (!id) return [] as Keyword[];
+      
       try {
         const { data, error } = await supabase
           .from('keywords')
@@ -85,7 +86,7 @@ const ProductDetail = () => {
           throw error;
         }
 
-        // Simple type assertion to avoid deep instantiation
+        // Use a simplified type assertion
         return (data || []) as Keyword[];
       } catch (error: any) {
         console.error('Error fetching keywords:', error.message);
@@ -94,11 +95,15 @@ const ProductDetail = () => {
           description: 'Failed to load keywords',
           variant: 'destructive',
         });
-        return [];
+        return [] as Keyword[];
       }
     },
     enabled: Boolean(id) && Boolean(user),
   });
+  
+  // Destructure the query results with defaults to avoid type issues
+  const keywords = keywordsQuery.data || [];
+  const isLoadingKeywords = keywordsQuery.isLoading;
 
   // Add keyword mutation
   const addKeywordMutation = useMutation({
