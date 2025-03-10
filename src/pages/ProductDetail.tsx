@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
@@ -45,7 +44,6 @@ const ProductDetail = () => {
     queryKey: ['product', id],
     queryFn: async () => {
       try {
-        // Using type assertion to handle the products table
         const { data, error } = await supabase
           .from('products')
           .select('*')
@@ -75,20 +73,20 @@ const ProductDetail = () => {
   const { data: keywords = [], isLoading: isLoadingKeywords } = useQuery({
     queryKey: ['product-keywords', id],
     queryFn: async () => {
+      if (!id) return [];
       try {
-        // Using type assertion to avoid excessive type checking
         const { data, error } = await supabase
           .from('keywords')
           .select('*')
-          .eq('product_id', id as string)
+          .eq('product_id', id)
           .order('created_at', { ascending: false });
 
         if (error) {
           throw error;
         }
 
-        // Using explicit type assertion to avoid deep type instantiation
-        return (data || []) as Array<Keyword>;
+        // Simple type assertion to avoid deep instantiation
+        return (data || []) as Keyword[];
       } catch (error: any) {
         console.error('Error fetching keywords:', error.message);
         toast({
@@ -99,7 +97,7 @@ const ProductDetail = () => {
         return [];
       }
     },
-    enabled: !!id && !!user,
+    enabled: Boolean(id) && Boolean(user),
   });
 
   // Add keyword mutation
