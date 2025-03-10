@@ -17,14 +17,16 @@ export const useProduct = (id: string | undefined, userId: string | undefined) =
   const navigate = useNavigate();
 
   return useQuery({
-    queryKey: ['product', id] as const,
-    queryFn: async () => {
+    queryKey: ['product', id],
+    queryFn: async (): Promise<Product | null> => {
       try {
+        if (!id) return null;
+        
         const { data, error } = await supabase
           .from('products')
           .select('*')
           .eq('id', id)
-          .single();
+          .maybeSingle();
 
         if (error) {
           throw error;
@@ -38,7 +40,6 @@ export const useProduct = (id: string | undefined, userId: string | undefined) =
           description: 'Failed to load product',
           variant: 'destructive',
         });
-        navigate('/products');
         return null;
       }
     },

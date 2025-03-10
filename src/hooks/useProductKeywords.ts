@@ -16,8 +16,8 @@ export const useProductKeywords = (productId: string | undefined, userId: string
   
   // Fix the type instantiation issue by explicitly typing the query function return
   const keywordsQuery = useQuery({
-    queryKey: ['product-keywords', productId || ''] as const,
-    queryFn: async () => {
+    queryKey: ['product-keywords', productId || ''],
+    queryFn: async (): Promise<Keyword[]> => {
       if (!productId) return [] as Keyword[];
       
       try {
@@ -120,6 +120,8 @@ export const useProductKeywords = (productId: string | undefined, userId: string
   return {
     keywords: keywordsQuery.data || [],
     isLoading: keywordsQuery.isLoading,
+    isError: keywordsQuery.isError,
+    error: keywordsQuery.error,
     addKeywordMutation,
     updateKeywordMutation,
     deleteKeywordMutation,
