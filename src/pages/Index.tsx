@@ -10,9 +10,9 @@ const Index = () => {
   useEffect(() => {
     if (!loading) {
       if (user) {
-        navigate('/');
+        navigate('/dashboard');
       } else {
-        navigate('/login');
+        navigate('/auth');
       }
     }
   }, [navigate, user, loading]);

@@ -11,7 +11,7 @@ const ProtectedRoute = () => {
     return <div className="flex items-center justify-center h-screen">Loading...</div>;
   }
 
-  // Redirect to login if not authenticated
+  // Redirect to auth page if not authenticated
   if (!user) {
     return <Navigate to="/auth" replace />;
   }
