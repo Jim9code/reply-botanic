@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
@@ -70,11 +69,11 @@ const ProductDetail = () => {
     enabled: Boolean(id) && Boolean(user),
   });
 
-  // Explicitly define the type for keyword query to avoid infinite type instantiation
-  const keywordsQuery = useQuery<Keyword[]>({
+  // Fix type instantiation issue
+  const keywordsQuery = useQuery({
     queryKey: ['product-keywords', id || ''] as const,
     queryFn: async () => {
-      if (!id) return [];
+      if (!id) return [] as Keyword[];
       
       try {
         const { data, error } = await supabase
@@ -95,7 +94,7 @@ const ProductDetail = () => {
           description: 'Failed to load keywords',
           variant: 'destructive',
         });
-        return [];
+        return [] as Keyword[];
       }
     },
     enabled: Boolean(id) && Boolean(user),
