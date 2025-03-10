@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
@@ -69,11 +70,11 @@ const ProductDetail = () => {
     enabled: !!id && !!user,
   });
 
-  // Fetch keywords for this product with explicit type casting to avoid deep type instantiation
+  // Fix type instantiation issue by explicitly specifying the return type and type casting
   const keywordsQuery = useQuery({
-    queryKey: ['product-keywords', id] as const,
-    queryFn: async () => {
-      if (!id) return [] as Keyword[];
+    queryKey: ['product-keywords', id ?? ''] as readonly [string, string],
+    queryFn: async (): Promise<Keyword[]> => {
+      if (!id) return [];
       
       try {
         const { data, error } = await supabase
@@ -86,7 +87,6 @@ const ProductDetail = () => {
           throw error;
         }
 
-        // Use a simplified type assertion
         return (data || []) as Keyword[];
       } catch (error: any) {
         console.error('Error fetching keywords:', error.message);
@@ -95,13 +95,13 @@ const ProductDetail = () => {
           description: 'Failed to load keywords',
           variant: 'destructive',
         });
-        return [] as Keyword[];
+        return [];
       }
     },
     enabled: Boolean(id) && Boolean(user),
   });
   
-  // Destructure the query results with defaults to avoid type issues
+  // Destructure query results with defaults
   const keywords = keywordsQuery.data || [];
   const isLoadingKeywords = keywordsQuery.isLoading;
 
