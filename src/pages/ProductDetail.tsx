@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
@@ -42,7 +41,7 @@ const ProductDetail = () => {
   
   // Fetch product
   const { data: product, isLoading: isLoadingProduct } = useQuery({
-    queryKey: ['product', id],
+    queryKey: ['product', id] as const,
     queryFn: async () => {
       try {
         const { data, error } = await supabase
@@ -67,12 +66,12 @@ const ProductDetail = () => {
         return null;
       }
     },
-    enabled: !!id && !!user,
+    enabled: Boolean(id) && Boolean(user),
   });
 
-  // Fix type instantiation issue by explicitly specifying the return type and type casting
-  const keywordsQuery = useQuery({
-    queryKey: ['product-keywords', id ?? ''] as readonly [string, string],
+  // Fix type instantiation issue by explicitly typing the query key as readonly tuple and return type
+  const { data = [], isLoading: isLoadingKeywords } = useQuery<Keyword[]>({
+    queryKey: ['product-keywords', id || ''] as readonly [string, string],
     queryFn: async (): Promise<Keyword[]> => {
       if (!id) return [];
       
@@ -101,9 +100,9 @@ const ProductDetail = () => {
     enabled: Boolean(id) && Boolean(user),
   });
   
-  // Destructure query results with defaults
-  const keywords = keywordsQuery.data || [];
-  const isLoadingKeywords = keywordsQuery.isLoading;
+  // Use data directly from the query result
+  const keywords = data;
+  const isLoading = isLoadingProduct || isLoadingKeywords;
 
   // Add keyword mutation
   const addKeywordMutation = useMutation({
@@ -202,8 +201,6 @@ const ProductDetail = () => {
   const handleToggleStatus = (keywordId: string, status: 'active' | 'paused') => {
     toggleStatusMutation.mutate({ keywordId, status });
   };
-
-  const isLoading = isLoadingProduct || isLoadingKeywords;
 
   if (!id || !user) {
     return <div>Loading...</div>;
