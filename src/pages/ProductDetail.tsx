@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
@@ -69,10 +70,10 @@ const ProductDetail = () => {
     enabled: Boolean(id) && Boolean(user),
   });
 
-  // Fix type instantiation issue by explicitly typing the query key as readonly tuple and return type
-  const { data = [], isLoading: isLoadingKeywords } = useQuery<Keyword[]>({
-    queryKey: ['product-keywords', id || ''] as readonly [string, string],
-    queryFn: async (): Promise<Keyword[]> => {
+  // Explicitly define the type for keyword query to avoid infinite type instantiation
+  const keywordsQuery = useQuery<Keyword[]>({
+    queryKey: ['product-keywords', id || ''] as const,
+    queryFn: async () => {
       if (!id) return [];
       
       try {
@@ -100,8 +101,9 @@ const ProductDetail = () => {
     enabled: Boolean(id) && Boolean(user),
   });
   
-  // Use data directly from the query result
-  const keywords = data;
+  // Set defaults for data
+  const keywords = keywordsQuery.data || [];
+  const isLoadingKeywords = keywordsQuery.isLoading;
   const isLoading = isLoadingProduct || isLoadingKeywords;
 
   // Add keyword mutation
