@@ -1,3 +1,4 @@
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -20,19 +21,13 @@ export const useProductKeywords = (productId: string | undefined, userId: string
         return [] as Keyword[];
       }
       
-      try {
-        const { data, error } = await supabase
-          .from('keywords')
-          .select('*')
-          .eq('product_id', productId)
-          .order('created_at', { ascending: false });
+      const { data, error } = await supabase
+        .from('keywords')
+        .select('*')
+        .eq('product_id', productId)
+        .order('created_at', { ascending: false });
 
-        if (error) {
-          throw error;
-        }
-
-        return data as Keyword[] || [];
-      } catch (error: any) {
+      if (error) {
         console.error('Error fetching keywords:', error.message);
         toast({
           title: 'Error',
@@ -41,6 +36,8 @@ export const useProductKeywords = (productId: string | undefined, userId: string
         });
         return [] as Keyword[];
       }
+
+      return (data || []) as Keyword[];
     },
     enabled: Boolean(productId) && Boolean(userId),
   });
@@ -48,28 +45,24 @@ export const useProductKeywords = (productId: string | undefined, userId: string
   // Add keyword mutation
   const addKeywordMutation = useMutation({
     mutationFn: async (text: string) => {
-      try {
-        if (!userId || !productId) throw new Error("User or product ID is missing");
-        
-        const { data, error } = await supabase
-          .from('keywords')
-          .insert([{ 
-            text, 
-            user_id: userId, 
-            product_id: productId 
-          }])
-          .select()
-          .single();
+      if (!userId || !productId) throw new Error("User or product ID is missing");
+      
+      const { data, error } = await supabase
+        .from('keywords')
+        .insert([{ 
+          text, 
+          user_id: userId, 
+          product_id: productId 
+        }])
+        .select()
+        .single();
 
-        if (error) {
-          throw error;
-        }
-
-        return data as Keyword;
-      } catch (error: any) {
+      if (error) {
         console.error('Error adding keyword:', error.message);
         throw error;
       }
+
+      return data as Keyword;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['product-keywords', productId] });
