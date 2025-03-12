@@ -18,7 +18,7 @@ export const useProductKeywords = (productId: string | undefined, userId: string
   const keywordsQuery = useQuery({
     queryKey: ['product-keywords', productId || ''],
     queryFn: async (): Promise<Keyword[]> => {
-      if (!productId) return [];
+      if (!productId) return [] as Keyword[];
       
       try {
         const { data, error } = await supabase
