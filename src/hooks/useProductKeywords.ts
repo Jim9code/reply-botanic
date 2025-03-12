@@ -14,11 +14,11 @@ export const useProductKeywords = (productId: string | undefined, userId: string
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // Fix the type instantiation issue by explicitly typing the query function return
+  // Fix the type instantiation issue by providing an explicit return type annotation
   const keywordsQuery = useQuery({
     queryKey: ['product-keywords', productId || ''],
     queryFn: async (): Promise<Keyword[]> => {
-      if (!productId) return [] as Keyword[];
+      if (!productId) return [];
       
       try {
         const { data, error } = await supabase
