@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -14,7 +13,6 @@ export const useProductKeywords = (productId: string | undefined, userId: string
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // Fix the type instantiation issue by providing explicit return types and avoiding complex inference
   const keywordsQuery = useQuery({
     queryKey: ['product-keywords', productId || ''],
     queryFn: async () => {
@@ -33,7 +31,7 @@ export const useProductKeywords = (productId: string | undefined, userId: string
           throw error;
         }
 
-        return (data || []) as Keyword[];
+        return data as Keyword[] || [];
       } catch (error: any) {
         console.error('Error fetching keywords:', error.message);
         toast({
